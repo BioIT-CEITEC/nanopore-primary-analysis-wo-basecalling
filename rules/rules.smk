@@ -2,57 +2,6 @@ import json
 import glob
 import os
 
-rule download_dorado_tar:
-    output: expand('{GLOBAL_TMPD_PATH}/dorado-0.5.3-linux-x64.tar.gz', GLOBAL_TMPD_PATH = GLOBAL_TMPD_PATH)
-    shell:
-        f"""
-        wget -P {GLOBAL_TMPD_PATH} https://cdn.oxfordnanoportal.com/software/analysis/dorado-0.5.3-linux-x64.tar.gz
-        """
-rule extract_dorado:
-    input: expand('{GLOBAL_TMPD_PATH}/dorado-0.5.3-linux-x64.tar.gz', GLOBAL_TMPD_PATH = GLOBAL_TMPD_PATH)
-    output: basecaller_location
-    shell:
-        f"""
-        cd {GLOBAL_TMPD_PATH} ;
-        tar -xf {input}
-        """
-
-# Detect methylation changes based on parameter in config
-METHYLATION = ""
-
-if config["6mA_methylation"] and config["5mC_methylation"]:
-    METHYLATION = ",5mCG_5hmCG,6mA"
-elif config["5mC_methylation"]:
-    METHYLATION = ",5mCG_5hmCG "
-elif config["6mA_methylation"]:
-    METHYLATION = ",6mA"
-
-rule supafixed_basecalling_dorado:
-    input: 
-        pod5_path = "raw_reads/{sample_name}/{sample_name}.pod5",
-        basecaller_location = basecaller_location,
-    output:
-        'aligned/{sample_name}/{sample_name}.bam'
-    params:
-        dorado_model=config["dorado_model"],
-        non_empty_input=lambda wildcards, input: int(os.path.getsize(input.pod5_path) != 0), # converting to 0/1 to bash if
-        #reference_path = reference_path,
-        genome = config["organism_fasta"],
-        sample_names = sample_names,
-        dirname = 'aligned/{sample_name}',
-        methylation = METHYLATION
-    threads: workflow.cores * 0.75
-    resources: gpus=1
-    shell:
-        """
-        mkdir -p {params.dirname}
-        if [ {params.non_empty_input} -eq 0 ]; then
-            touch {output}
-        else
-            {input.basecaller_location} basecaller {params.dorado_model}{params.methylation} {input.pod5_path} --reference {params.genome} > {output}
-        fi
-        """
-
 rule supafixed_sorting_indexing:
     input:
         'aligned/{sample_name}/{sample_name}.bam'
@@ -122,16 +71,15 @@ rule sequencing_qc_qualimap:
     input: 
         bam = 'aligned/{sample_name}/{sample_name}_primary.bam'
     output: 
-        html = 'qc_reports/{sample_name}/qualimap/{sample_name}_primary_qualimap.html',
-        json = 'qc_reports/{sample_name}/qualimap/{sample_name}_primary_qualimap.json'
+        html = 'qc_reports/{sample_name}/qualimap/{sample_name}_primary_qualimap.html'
     conda:
         "../envs/qualimap.yaml"
     shell:
         """
         qualimap bamqc -bam {input.bam} -outdir qc_reports/{wildcards.sample_name}/qualimap -outformat HTML --java-mem-size=8G
-        mv qc_reports/{wildcards.sample_name}/qualimapReport.json {output.json}
-        mv qc_reports/{wildcards.sample_name}/qualimapReport.html {output.html}
+        mv qc_reports/{wildcards.sample_name}/qualimap/qualimapReport.html {output.html}
         """
+    
     
 rule alignment_multiqc:
     input: expand('qc_reports/{sample_name}/{sample_name}_pycoQC.json', sample_name = sample_names)

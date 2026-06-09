@@ -1,8 +1,8 @@
 {
   "workflow_description": {
-    "name":"nanopore_primary_analysis",
+    "name":"nanopore_primary_analysis_wo_basecalling",
     "version": 1.0,
-    "label":"Basecalling, alignment, methylation",
+    "label":"alignment, methylation",
     "type":"primary_analysis",
     "inputs":[
       "raw_reads/{sample}/{sample}.pod5"
@@ -45,31 +45,7 @@
             "showGroupLabel": false
           }
         }
-      },
-      "dorado_model": {
-        "label": "Selected model",
-        "type": "enum",
-        "info": "Model to use for basecalling",
-        "default": "hac",
-        "list": {
-          "fast": "fast - quickest model",
-          "hac": "hac - high accurate model",
-          "sup": "sup - super accurate model"
-        }
-      },
-      "5mC_methylation": {
-        "label": "Detect 5mC and 5hmC methylation changes",
-        "type": "bool",
-        "info": "Detect 5mC and 5hmC methylation changes with dorado",
-        "default": false
-      }, 
-      "6mA_methylation": {
-        "label": "Detect 6mA methylation changes",
-        "type": "bool",
-        "info": "Detect 6mA methylation changes with dorado",
-        "default": false
       }
     }
   }
 }
-
